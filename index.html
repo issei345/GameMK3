@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emoji Hit Game</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body style="text-align:center;font-family:Arial,sans-serif;">
+<h1>Emoji Hit Game 🎮</h1>
+<div class="info"><button id="start-btn">Mulai Game</button></div>
+<div class="info"><span>⏳ Waktu: <span id="time-left">0</span></span> | <span>⭐ Skor: <span id="score">0</span></span></div>
+<div class="game-container">
+  <div>
+    <div class="grid">
+      <div class="square" id="1"></div>
+      <div class="square" id="2"></div>
+      <div class="square" id="3"></div>
+      <div class="square" id="4"></div>
+      <div class="square" id="5"></div>
+      <div class="square" id="6"></div>
+      <div class="square" id="7"></div>
+      <div class="square" id="8"></div>
+      <div class="square" id="9"></div>
+    </div>
+  </div>
+  <div class="leaderboard-box">
+    <h2>🏅 Leaderboard</h2>
+    <ol id="leaderboard"></ol>
+    <button id="reset-btn">🔄 Reset Leaderboard</button>
+  </div>
+</div>
+
+<script>
+const squares=document.querySelectorAll(".square");
+const timeLeft=document.querySelector("#time-left");
+const score=document.querySelector("#score");
+const startBtn=document.querySelector("#start-btn");
+
+let result=0,hitPosition,currentTime=60,timerId=null,countDownTimerId=null,speed=700,playerName="Player";
+const backgroundMusic=new Audio("/music/bgmtetris.mp3");
+const images=["img/1.jpg","img/2.jpg","img/3.jpg","img/4.jpg","img/5.jpg","img/6.jpg","img/7.jpg"];
+let leaderboard=JSON.parse(localStorage.getItem("emojiLeaderboard"))||[];
+const hitSound=new Audio("https://www.myinstants.com/media/sounds/punch.mp3");
+const missSound=new Audio("https://www.myinstants.com/media/sounds/homer-doh.mp3");
+let bgm=new Audio("../bgmtetris.mp3");
+bgm.loop=true;bgm.volume=0.4;
+
+function randomSquare(){
+  squares.forEach(s=>s.innerHTML="");
+  let randomSquare=squares[Math.floor(Math.random()*squares.length)];
+  let randomImage=images[Math.floor(Math.random()*images.length)];
+  randomSquare.innerHTML=`<img src="${randomImage}" style="width:70px;height:70px;">`;
+  hitPosition=randomSquare.id;
+}
+
+squares.forEach(s=>{
+  s.addEventListener("mousedown",()=>{
+    if(s.id==hitPosition){
+      result++;
+      score.textContent=result;
+      hitSound.currentTime=0;hitSound.play();
+      hitPosition=null;
+      if(result%5===0 && speed>500){
+        clearInterval(timerId);
+        speed-=70;
+        timerId=setInterval(randomSquare,speed);
+      }
+    }else{
+      missSound.currentTime=0;missSound.play();
+    }
+  });
+});
+
+function moveEmoji(){timerId=setInterval(randomSquare,speed);}
+
+function countDown(){
+  currentTime--;
+  timeLeft.textContent=currentTime;
+  if(currentTime===0){
+    clearInterval(countDownTimerId);
+    clearInterval(timerId);
+    backgroundMusic.pause();backgroundMusic.currentTime=0;
+    bgm.pause();bgm.currentTime=0;
+    leaderboard.push({name:playerName,score:result,time:60});
+    leaderboard.sort((a,b)=>b.score-a.score);
+    localStorage.setItem("emojiLeaderboard",JSON.stringify(leaderboard));
+    updateLeaderboard();
+    alert(`Game Over! ${playerName}, skor akhir kamu: ${result}`);
+  }
+}
+
+function startGame(){
+  playerName=prompt("Masukkan nama kamu:","Player")||"Player";
+  backgroundMusic.loop=false; backgroundMusic.play();
+  clearInterval(timerId); clearInterval(countDownTimerId);
+  squares.forEach(s=>s.textContent="");
+  result=0;score.textContent=result; speed=700;
+  currentTime=60; timeLeft.textContent=currentTime;
+  bgm.currentTime=0; bgm.play();
+  moveEmoji();
+  countDownTimerId=setInterval(countDown,1000);
+}
+
+startBtn.addEventListener("click",startGame);
+
+function updateLeaderboard(){
+  const list=document.getElementById("leaderboard");
+  list.innerHTML="";
+  leaderboard.slice(0,5).forEach(entry=>{
+    const li=document.createElement("li");
+    li.textContent=`${entry.name} | Skor: ${entry.score}`;
+    list.appendChild(li);
+  });
+}
+updateLeaderboard();
+
+document.querySelector("#reset-btn").addEventListener("click",()=>{
+  if(confirm("Yakin ingin mereset leaderboard?")){
+    localStorage.removeItem("emojiLeaderboard");
+    leaderboard=[];
+    updateLeaderboard();
+  }
+});
+</script>
+</body>
+</html>
